@@ -79,7 +79,7 @@ Chạy thử: `flutter run` (cắm điện thoại thật; Bluetooth và camera 
 
 ## Giới hạn cần biết
 - **Chưa biên dịch và chưa thử trên máy thật**, cả app lẫn firmware. Rất có thể cần chỉnh nhỏ khi build lần đầu (phiên bản thư viện, quyền Android/iOS). Gửi mình thông báo lỗi nếu gặp.
-- Video: app trích khung hình bằng `video_thumbnail`, tối đa 8 giây đầu, 15 khung/giây. Nếu video bị giật (do lấy theo khung khoá), cần đổi sang thư viện FFmpeg.
+- Video: app dùng FFmpeg (`ffmpeg_kit_flutter_new_min`) đổi sang MJPEG 240x240, tối đa 8 giây đầu, 15 khung/giây. Thư viện này làm APK nặng thêm khoảng vài chục MB và cần Android 7.0 (API 24) trở lên.
 - BLE cài đặt ai ở gần cũng thực hiện được trong 5 phút đầu sau khi cấp nguồn. Bảo mật đủ cho dùng gia đình.
 - Thứ tự phát giữ theo `sort_order`; các tệp do USB nạp vào (`ORB_*`) phát riêng, không nằm trong thứ tự này.
 - Bảng và bucket của web đang cho **mọi người đọc/ghi** (policy `using (true)`). Ai biết mã sản phẩm và URL Supabase đều xem hoặc xoá được ảnh. Nếu sau này bán sản phẩm, nên thêm xác thực.

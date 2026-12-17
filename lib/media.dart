@@ -1,10 +1,9 @@
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'package:ffmpeg_kit_flutter_new_min/ffmpeg_kit.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
-import 'package:video_player/video_player.dart';
-import 'package:video_thumbnail/video_thumbnail.dart';
 
 const int kOrbSize = 240; // LCD tròn GC9A01
 
@@ -24,30 +23,23 @@ Uint8List _squareJob(List<dynamic> a) {
 /// Ảnh -> JPEG 240x240 (cắt vuông giữa, có zoom) cho ESP32.
 Future<Uint8List> photoToOrbJpeg(Uint8List bytes, int zoom) => compute(_squareJob, [bytes, zoom, 88]);
 
-/// Video -> MJPEG 240x240 (nhiều JPEG nối nhau, đúng định dạng .mjpeg mà firmware đọc).
-/// Lấy tối đa [maxSeconds] giây đầu, [fps] khung/giây.
-Future<Uint8List> videoToOrbMjpeg(String path, int zoom,
-    {int fps = 15, int maxSeconds = 8, void Function(double)? onProgress}) async {
-  final c = VideoPlayerController.file(File(path));
-  await c.initialize();
-  final durMs = c.value.duration.inMilliseconds;
-  await c.dispose();
-  final totalMs = min(durMs, maxSeconds * 1000);
-  final frames = max(1, (totalMs * fps / 1000).floor());
-  final out = BytesBuilder(copy: false);
-  for (var i = 0; i < frames; i++) {
-    final data = await VideoThumbnail.thumbnailData(
-      video: path,
-      imageFormat: ImageFormat.JPEG,
-      timeMs: (i * 1000 / fps).round(),
-      maxWidth: 480,
-      quality: 85,
-    );
-    if (data == null) break;
-    out.add(await compute(_squareJob, [data, zoom, 78]));
-    onProgress?.call((i + 1) / frames);
+/// Video -> MJPEG 240x240 (nhiều JPEG nối nhau, đúng định dạng .mjpeg mà firmware đọc), bằng FFmpeg.
+/// Lấy tối đa [maxSeconds] giây đầu, [fps] khung/giây, cắt vuông giữa theo zoom.
+Future<Uint8List> videoToOrbMjpeg(String path, int zoom, {int fps = 15, int maxSeconds = 8}) async {
+  final out = '${Directory.systemTemp.path}/orb_${DateTime.now().millisecondsSinceEpoch}.mjpeg';
+  final z = (zoom <= 100 ? 1.0 : zoom / 100.0).toStringAsFixed(2);
+  final side = "trunc(min(iw,ih)/$z/2)*2";
+  final vf = "fps=$fps,crop='$side':'$side',scale=$kOrbSize:$kOrbSize:flags=area,format=yuvj420p";
+  final cmd = '-y -i "$path" -t $maxSeconds -an -vf "$vf" -q:v 6 -f mjpeg "$out"';
+  final session = await FFmpegKit.execute(cmd);
+  final file = File(out);
+  try {
+    if (!await file.exists() || await file.length() < 100) {
+      final log = (await session.getOutput()) ?? '';
+      throw Exception('FFmpeg không đổi được video. ${log.length > 300 ? log.substring(log.length - 300) : log}');
+    }
+    return await file.readAsBytes();
+  } finally {
+    if (await file.exists()) await file.delete();
   }
-  final bytes = out.takeBytes();
-  if (bytes.isEmpty) throw Exception('Không trích được khung hình từ video');
-  return bytes;
 }

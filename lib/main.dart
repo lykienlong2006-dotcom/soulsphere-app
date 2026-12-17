@@ -231,9 +231,8 @@ class _OrbPageState extends State<OrbPage> {
       final f = File(x.path);
       if (await f.length() > kMaxUploadBytes) throw Exception('Video lớn hơn 50 MB, hãy chọn video ngắn hơn');
       final zoom = await Cloud.zoom(code);
-      final mjpeg = await videoToOrbMjpeg(x.path, zoom, onProgress: (p) {
-        if (mounted) setState(() { busyMsg = 'Chuyển video cho quả cầu ${(p * 100).round()}%'; progress = p; });
-      });
+      setState(() { busyMsg = 'Đang chuyển video cho quả cầu (có thể mất vài chục giây)...'; progress = null; });
+      final mjpeg = await videoToOrbMjpeg(x.path, zoom);
       setState(() { busyMsg = 'Đang tải video lên...'; progress = null; });
       await Cloud.upload(
         code: code, name: x.name, order: _nextOrder, original: await f.readAsBytes(),
