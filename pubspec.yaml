@@ -1,0 +1,27 @@
+name: soulsphere_app
+description: App SoulSphere - quét QR, gửi ảnh/video lên quả cầu, cài WiFi qua Bluetooth.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+  image_picker: ^1.1.2
+  image: ^4.3.0
+  mobile_scanner: ^6.0.2
+  flutter_blue_plus: ^1.35.0   # giữ bản 1.x (2.x đổi API connect)
+  video_thumbnail: ^0.5.3
+  video_player: ^2.9.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

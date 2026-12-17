@@ -1,0 +1,53 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # cần để đính APK vào Release khi đẩy tag v*
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Repo chỉ chứa lib/ và pubspec.yaml; thư mục android/ được sinh ra ở đây.
+      - name: Tạo khung dự án Android
+        run: flutter create --platforms=android --org com.soulsphere --project-name soulsphere_app .
+
+      - name: Thêm quyền Android
+        run: python3 tools/patch_android.py
+
+      - run: rm -f test/widget_test.dart
+      - run: flutter pub get
+
+      - name: Build APK
+        run: >
+          flutter build apk --release
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soulsphere-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Đính APK vào Release (khi đẩy tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/app/outputs/flutter-apk/app-release.apk
