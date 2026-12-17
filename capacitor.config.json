@@ -1,0 +1,8 @@
+{
+  "appId": "com.soulsphere.app",
+  "appName": "SoulSphere",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
