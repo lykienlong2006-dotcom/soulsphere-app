@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SoulSphere App</title>
+  <meta name="theme-color" content="#080b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #080b14;
+      --surface: #111729;
+      --surface-2: rgba(255,255,255,0.05);
+      --border: rgba(255,255,255,0.1);
+      --text: #f3f5fa;
+      --muted: #98a2b8;
+      --accent: #f4b860;
+      --success: #34d399;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+    .app-shell {
+      display: flex; flex-direction: column; height: 100dvh; max-width: 520px;
+      margin: 0 auto; background: var(--bg); position: relative;
+      border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    }
+    .app-header {
+      padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border); background: rgba(8,11,20,0.9);
+      backdrop-filter: blur(12px);
+    }
+    .app-title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .app-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 0.75rem;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+    .dot.on { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+    .app-content {
+      flex: 1; overflow-y: auto; padding: 18px 18px 28px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .tab-pane { display: none; flex-direction: column; gap: 16px; }
+    .tab-pane.active { display: flex; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 18px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: 0.83rem; margin: 0; line-height: 1.45; }
+
+    .input {
+      width: 100%; padding: 13px 14px; border-radius: 14px;
+      background: #070a12; border: 1px solid var(--border);
+      color: var(--text); font: inherit; font-size: 0.95rem;
+    }
+    .input:focus { outline: none; border-color: var(--accent); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 16px; border-radius: 14px; border: 1px solid transparent;
+      font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #f4b860, #e59838); color: #140f07; }
+    .btn-outline { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .btn-sm { padding: 8px 12px; font-size: 0.8rem; border-radius: 10px; }
+    .btn-full { width: 100%; }
+
+    /* Sphere Stage */
+    .stage { display: flex; flex-direction: column; align-items: center; padding: 10px 0 4px; }
+    .ball {
+      position: relative; width: 220px; height: 220px; border-radius: 50%; overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #1e293b 0%, #090d16 85%);
+      border: 1.5px solid rgba(255,255,255,0.26);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.6), inset 0 0 28px rgba(255,255,255,0.22);
+      z-index: 2;
+    }
+    .ball img, .ball video { width: 100%; height: 100%; object-fit: cover; }
+    .ball-glass {
+      position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(255,255,255,0.14) 86%, rgba(255,255,255,0.34) 100%);
+    }
+    .ball-shine {
+      position: absolute; top: 14px; left: 28px; width: 76px; height: 36px; border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.58), transparent);
+      transform: rotate(-28deg); pointer-events: none;
+    }
+    .base {
+      margin-top: -14px; width: 156px; height: 38px; border-radius: 12px 12px 18px 18px;
+      background: repeating-linear-gradient(90deg, rgba(0,0,0,0.06) 0 6px, transparent 6px 14px),
+                  linear-gradient(180deg, #c2925d 0%, #8b5e34 55%, #543419 100%);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.65); z-index: 1;
+    }
+
+    .media-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .media-item {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid transparent; cursor: pointer;
+    }
+    .media-item.active { border-color: var(--accent); background: rgba(244,184,96,0.1); }
+    .thumb { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: #000; }
+    .meta { flex: 1; min-width: 0; }
+    .meta strong { display: block; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta span { font-size: 0.74rem; color: var(--muted); }
+
+    .scanner-box {
+      position: relative; width: 100%; aspect-ratio: 4/3; border-radius: 16px;
+      overflow: hidden; background: #000;
+    }
+    .scanner-box video { width: 100%; height: 100%; object-fit: cover; }
+    .scanner-box::after {
+      content: ''; position: absolute; inset: 18%; border: 2px solid var(--accent);
+      border-radius: 16px; box-shadow: 0 0 0 999px rgba(0,0,0,0.45);
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: rgba(17, 23, 41, 0.95); border-top: 1px solid var(--border);
+      padding: 8px 6px calc(8px + var(--safe-bottom));
+      backdrop-filter: blur(16px);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.72rem; cursor: pointer; padding: 4px 0;
+    }
+    .nav-btn span.ico { font-size: 1.25rem; line-height: 1; }
+    .nav-btn.active { color: var(--accent); font-weight: 600; }
+
+    .toast {
+      position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 12px;
+      font-size: 0.84rem; border: 1px solid rgba(255,255,255,0.16); z-index: 90;
+      max-width: 90vw; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="app-title">
+        <img src="icon.svg" alt="" width="28" height="28" style="border-radius:8px;" />
+        <span>SoulSphere App</span>
+      </div>
+      <div class="app-pill">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">Chưa kết nối</span>
+      </div>
+    </header>
+
+    <main class="app-content">
+      <!-- TAB 1: QUẢ CẦU -->
+      <section class="tab-pane active" id="tab-sphere">
+        <div class="card">
+          <form id="codeForm" style="display:flex;gap:8px;">
+            <input class="input" id="codeInput" placeholder="Mã sản phẩm (VD: SPHERE-2026-01)" required
+              oninvalid="this.setCustomValidity('Vui lòng điền thông tin sản phẩm vào đây.')"
+              oninput="this.setCustomValidity('')" />
+            <button class="btn btn-primary" type="submit">Mở</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong id="activeCodeLabel">Chưa chọn mã quả cầu</strong>
+            <span class="muted" id="mediaCount">0 mục</span>
+          </div>
+          <div class="stage">
+            <div class="ball">
+              <img id="ballImg" alt="" hidden />
+              <video id="ballVid" playsinline loop muted hidden></video>
+              <div id="ballEmpty" style="height:100%;display:grid;place-items:center;color:var(--muted);font-size:0.84rem;text-align:center;padding:20px;">
+                Chọn ảnh/video bên dưới để phát lên quả cầu
+              </div>
+              <div class="ball-glass"></div>
+              <div class="ball-shine"></div>
+            </div>
+            <div class="base"></div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+            <input type="file" id="fileInput" accept="image/*,video/*" multiple hidden />
+            <button class="btn btn-outline btn-sm" id="addMediaBtn" style="flex:1;">+ Thêm ảnh / video</button>
+            <button class="btn btn-primary btn-sm" id="transmitBtn" style="flex:1;">⚡ Truyền lên Quả Cầu</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-bottom:10px;">Danh sách phát</h2>
+          <ul class="media-list" id="mediaList">
+            <li class="muted" style="text-align:center;padding:12px;">Chưa có nội dung.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 2: QUÉT QR -->
+      <section class="tab-pane" id="tab-qr">
+        <div class="card">
+          <h2>Quét mã QR trên đế quả cầu</h2>
+          <p class="muted" style="margin-bottom:12px;">Đưa camera vào tem QR dưới đáy sản phẩm để tự động nhận diện mã quả cầu.</p>
+          <div class="scanner-box"><video id="qrVideo" autoplay playsinline></video></div>
+          <p class="muted" id="qrStatus" style="margin-top:10px;">Nhấn nút bên dưới để bật camera.</p>
+          <button class="btn btn-primary btn-full" id="toggleScanBtn" style="margin-top:10px;">📷 Bật Camera quét QR</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: CHỈNH ẢNH 240x240 -->
+      <section class="tab-pane" id="tab-editor">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <h2>Chỉnh sửa ảnh cho LCD tròn 240×240</h2>
+          <p class="muted">Kéo trực tiếp trên hình để căn vào giữa màn hình tròn GC9A01.</p>
+          <div style="display:flex;justify-content:center;">
+            <canvas id="edCanvas" width="240" height="240" style="border-radius:50%;border:2px solid var(--accent);background:#000;touch-action:none;"></canvas>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <button class="btn btn-outline btn-sm" id="edRotBtn">↻ Xoay 90°</button>
+            <button class="btn btn-outline btn-sm" id="edFlipBtn">⇄ Lật</button>
+            <button class="btn btn-outline btn-sm" id="edResetBtn">↺ Đặt lại</button>
+          </div>
+          <label class="muted">Thu phóng (<span id="edZoomTxt">100%</span>)
+            <input type="range" id="edZoom" min="100" max="250" value="100" style="width:100%;" />
+          </label>
+          <label class="muted">Độ sáng (<span id="edBrightTxt">100%</span>)
+            <input type="range" id="edBright" min="50" max="150" value="100" style="width:100%;" />
+          </label>
+          <button class="btn btn-primary btn-full" id="edSaveBtn">💾 Lưu ảnh chuẩn 240×240</button>
+        </div>
+      </section>
+
+      <!-- TAB 4: KẾT NỐI (USB + CLOUD) -->
+      <section class="tab-pane" id="tab-connect">
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <h2>🔌 Kết nối USB ESP32-C3</h2>
+          <p class="muted">Tự động nhận diện cáp USB Type-C khi cắm vào máy tính hoặc điện thoại Android hỗ trợ Web Serial.</p>
+          <button class="btn btn-outline btn-full" id="usbBtn">Tìm / Kết nối USB ESP32-C3</button>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <h2>☁️ Đồng bộ Cloud 24/7 (Supabase)</h2>
+          <p class="muted">Dán Project URL &amp; Anon Key để đồng bộ ảnh giữa App và Quả Cầu qua Wi-Fi.</p>
+          <input class="input" id="sbUrl" placeholder="https://xxxxx.supabase.co" />
+          <input class="input" id="sbKey" placeholder="Supabase Anon Key" />
+          <button class="btn btn-primary btn-full" id="saveCloudBtn">Lưu kết nối Cloud</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="sphere"><span class="ico">🔮</span>Quả cầu</button>
+      <button class="nav-btn" data-tab="qr"><span class="ico">📷</span>Quét QR</button>
+      <button class="nav-btn" data-tab="editor"><span class="ico">✏️</span>Chỉnh ảnh</button>
+      <button class="nav-btn" data-tab="connect"><span class="ico">⚙️</span>Kết nối</button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    const $ = (id) => document.getElementById(id);
+    const toast = (m) => { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 3000); };
+
+    const state = { code: '', media: [], idx: 0, usbPort: null, usbMode: '', reader: null, rxBuf: '' };
+
+    // Navigation Tabs
+    document.querySelectorAll('.nav-btn').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach((x) => x.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      $('tab-' + b.dataset.tab).classList.add('active');
+      if (b.dataset.tab === 'editor') loadEditorFromCurrent();
+    }));
+
+    // Cloud Config
+    function getCloud() {
+      const s = JSON.parse(localStorage.getItem('soulsphere_cloud') || '{}');
+      return { url: (s.url || '').replace(/\/+$/, ''), key: s.key || '', ok: Boolean(s.url && s.key) };
+    }
+    function updateStatus() {
+      const c = getCloud();
+      const dot = $('connDot'), txt = $('connText');
+      if (state.usbPort && state.usbMode) { dot.classList.add('on'); txt.textContent = 'USB ' + state.usbMode; }
+      else if (c.ok) { dot.classList.add('on'); txt.textContent = 'Cloud 24/7'; }
+      else { dot.classList.remove('on'); txt.textContent = 'Cục bộ'; }
+    }
+
+    // IndexedDB
+    function openDB() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open('SoulSphereAppDB', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('media', { keyPath: 'id' }).createIndex('byCode', 'code');
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    }
+    async function loadLocalMedia(code) {
+      const db = await openDB();
+      return new Promise((res) => {
+        const req = db.transaction('media', 'readonly').objectStore('media').index('byCode').getAll(code);
+        req.onsuccess = () => res(req.result || []);
+      });
+    }
+    async function saveLocalMedia(item) {
+      const db = await openDB();
+      const tx = db.transaction('media', 'readwrite'); tx.objectStore('media').put(item);
+    }
+
+    // Product Open
+    async function openCode(raw) {
+      const code = (raw || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!code) { toast('Vui lòng điền thông tin sản phẩm vào đây.'); return; }
+      state.code = code;
+      $('activeCodeLabel').textContent = 'Mã: ' + code;
+      const items = await loadLocalMedia(code);
+      state.media = items.map((x) => ({ ...x, url: URL.createObjectURL(x.blob) }));
+      renderList(); playAt(0);
+    }
+    $('codeForm').addEventListener('submit', (e) => { e.preventDefault(); openCode($('codeInput').value); });
+
+    function renderList() {
+      const list = $('mediaList'); $('mediaCount').textContent = `${state.media.length} mục`;
+      list.innerHTML = '';
+      if (!state.media.length) { list.innerHTML = '<li class="muted" style="text-align:center;padding:12px;">Chưa có nội dung.</li>'; return; }
+      state.media.forEach((m, i) => {
+        const li = document.createElement('li'); li.className = 'media-item' + (i === state.idx ? ' active' : '');
+        li.onclick = () => playAt(i);
+        const th = document.createElement(m.type.startsWith('video/') ? 'video' : 'img');
+        th.src = m.url; th.className = 'thumb';
+        const meta = document.createElement('div'); meta.className = 'meta';
+        meta.innerHTML = `<strong>${m.name}</strong><span>${(m.size/1024).toFixed(1)} KB</span>`;
+        li.append(th, meta); list.appendChild(li);
+      });
+    }
+    function playAt(i) {
+      const img = $('ballImg'), vid = $('ballVid'), emp = $('ballEmpty');
+      if (!state.media.length) { img.hidden = true; vid.hidden = true; emp.hidden = false; return; }
+      emp.hidden = true; state.idx = ((i % state.media.length) + state.media.length) % state.media.length;
+      const cur = state.media[state.idx];
+      if (cur.type.startsWith('video/')) { img.hidden = true; vid.hidden = false; vid.src = cur.url; vid.play().catch(() => {}); }
+      else { vid.pause(); vid.hidden = true; img.hidden = false; img.src = cur.url; }
+      renderList();
+    }
+
+    $('addMediaBtn').addEventListener('click', () => {
+      if (!state.code) { toast('Vui lòng điền thông tin sản phẩm vào đây.'); return; }
+      $('fileInput').click();
+    });
+    $('fileInput').addEventListener('change', async (e) => {
+      for (const f of Array.from(e.target.files || [])) {
+        const it = { id: `${state.code}-${Date.now()}-${Math.random()}`, code: state.code, name: f.name, type: f.type, size: f.size, blob: f };
+        await saveLocalMedia(it);
+        state.media.push({ ...it, url: URL.createObjectURL(f) });
+      }
+      renderList(); playAt(state.media.length - 1); e.target.value = '';
+    });
+
+    // 240x240 Editor
+    const ed = { img: null, zoom: 100, bright: 100, rot: 0, flip: false, x: 0, y: 0, drag: false, lx: 0, ly: 0 };
+    function drawEd() {
+      const c = $('edCanvas'), ctx = c.getContext('2d');
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 240, 240);
+      if (!ed.img) return;
+      ctx.save(); ctx.beginPath(); ctx.arc(120, 120, 120, 0, Math.PI * 2); ctx.clip();
+      ctx.filter = `brightness(${ed.bright}%)`;
+      ctx.translate(120 + ed.x, 120 + ed.y); ctx.rotate((ed.rot * Math.PI) / 180); ctx.scale(ed.flip ? -1 : 1, 1);
+      const s = Math.max(240 / ed.img.width, 240 / ed.img.height) * (ed.zoom / 100);
+      ctx.drawImage(ed.img, -(ed.img.width * s) / 2, -(ed.img.height * s) / 2, ed.img.width * s, ed.img.height * s);
+      ctx.restore();
+    }
+    function loadEditorFromCurrent() {
+      const cur = state.media[state.idx];
+      if (!cur || !cur.type.startsWith('image/')) return;
+      const i = new Image(); i.onload = () => { ed.img = i; ed.zoom = 100; ed.bright = 100; ed.rot = 0; ed.flip = false; ed.x = 0; ed.y = 0; drawEd(); };
+      i.src = cur.url;
+    }
+    const edC = $('edCanvas');
+    edC.addEventListener('pointerdown', (e) => { ed.drag = true; ed.lx = e.clientX; ed.ly = e.clientY; edC.setPointerCapture(e.pointerId); });
+    edC.addEventListener('pointermove', (e) => { if (!ed.drag) return; ed.x += e.clientX - ed.lx; ed.y += e.clientY - ed.ly; ed.lx = e.clientX; ed.ly = e.clientY; drawEd(); });
+    edC.addEventListener('pointerup', () => { ed.drag = false; });
+    $('edZoom').addEventListener('input', (e) => { ed.zoom = +e.target.value; $('edZoomTxt').textContent = ed.zoom + '%'; drawEd(); });
+    $('edBright').addEventListener('input', (e) => { ed.bright = +e.target.value; $('edBrightTxt').textContent = ed.bright + '%'; drawEd(); });
+    $('edRotBtn').addEventListener('click', () => { ed.rot = (ed.rot + 90) % 360; drawEd(); });
+    $('edFlipBtn').addEventListener('click', () => { ed.flip = !ed.flip; drawEd(); });
+    $('edResetBtn').addEventListener('click', () => { ed.zoom = 100; ed.bright = 100; ed.rot = 0; ed.flip = false; ed.x = 0; ed.y = 0; drawEd(); });
+    $('edSaveBtn').addEventListener('click', async () => {
+      if (!ed.img || !state.media[state.idx]) { toast('Hãy chọn ảnh ở tab Quả cầu trước.'); return; }
+      const blob = await new Promise((r) => $('edCanvas').toBlob(r, 'image/jpeg', 0.9));
+      const cur = state.media[state.idx];
+      const upd = { ...cur, type: 'image/jpeg', size: blob.size, blob, url: URL.createObjectURL(blob) };
+      await saveLocalMedia(upd); state.media[state.idx] = upd;
+      toast('Đã lưu ảnh chuẩn 240×240!');
+      document.querySelector('[data-tab="sphere"]').click();
+      playAt(state.idx);
+    });
+
+    // USB ESP32-C3 ORB
+    async function readUsbLine(ms = 4000) {
+      const end = Date.now() + ms;
+      if (!state.reader) state.reader = state.usbPort.readable.getReader();
+      const dec = new TextDecoder();
+      while (Date.now() < end) {
+        const idx = state.rxBuf.indexOf('\n');
+        if (idx !== -1) { const l = state.rxBuf.slice(0, idx).trim(); state.rxBuf = state.rxBuf.slice(idx + 1); if (l) return l; }
+        const { value, done } = await Promise.race([state.reader.read(), new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), 3000))]);
+        if (done) break; if (value) state.rxBuf += dec.decode(value, { stream: true });
+      }
+      throw new Error('Không có phản hồi USB');
+    }
+    async function sendUsbCmd(cmd) {
+      const w = state.usbPort.writable.getWriter(); await w.write(new TextEncoder().encode(cmd)); w.releaseLock();
+      return readUsbLine();
+    }
+    $('usbBtn').addEventListener('click', async () => {
+      if (!('serial' in navigator)) { toast('Thiết bị này không hỗ trợ USB Web Serial.'); return; }
+      try {
+        const port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303A }] });
+        await port.open({ baudRate: 115200 }); state.usbPort = port;
+        const r = await sendUsbCmd('ORB PING\n');
+        state.usbMode = r.replace('ORB ', '').trim(); updateStatus();
+        toast('Đã kết nối USB: ' + state.usbMode);
+      } catch (e) { toast(e.message); }
+    });
+
+    $('transmitBtn').addEventListener('click', async () => {
+      if (!state.media.length) { toast('Chưa có ảnh/video để truyền.'); return; }
+      if (state.usbPort && state.usbMode) {
+        const imgs = state.media.filter((m) => m.type.startsWith('image/'));
+        for (const m of imgs) {
+          const im = await new Promise((res) => { const x = new Image(); x.onload = () => res(x); x.src = m.url; });
+          const c = document.createElement('canvas'); c.width = 240; c.height = 240;
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 240, 240);
+          ctx.beginPath(); ctx.arc(120, 120, 120, 0, Math.PI * 2); ctx.clip();
+          const s = Math.min(im.width, im.height);
+          ctx.drawImage(im, (im.width - s)/2, (im.height - s)/2, s, s, 0, 0, 240, 240);
+          const bytes = new Uint8Array(await (await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.88))).arrayBuffer());
+          await sendUsbCmd(`ORB PUT JPG ${bytes.length}\n`);
+          let s1 = 1, s2 = 0; const w = state.usbPort.writable.getWriter();
+          for (let o = 0; o < bytes.length; o += 2048) {
+            const sl = bytes.subarray(o, Math.min(o + 2048, bytes.length));
+            for (const b of sl) { s1 = (s1 + b) % 65521; s2 = (s2 + s1) % 65521; }
+            await w.write(sl); await readUsbLine();
+          }
+          w.releaseLock();
+          await sendUsbCmd(`ORB END ${(((s2 << 16) | s1) >>> 0).toString(16)}\n`);
+        }
+        toast('Đã nạp ảnh 240×240 qua USB!');
+      } else {
+        toast('Đã sẵn sàng phát ' + state.media.length + ' mục cho ' + state.code);
+      }
+    });
+
+    // QR Scanner
+    let scanStream = null;
+    $('toggleScanBtn').addEventListener('click', async () => {
+      if (scanStream) { scanStream.getTracks().forEach((t) => t.stop()); scanStream = null; $('toggleScanBtn').textContent = '📷 Bật Camera quét QR'; return; }
+      try {
+        scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        $('qrVideo').srcObject = scanStream; $('toggleScanBtn').textContent = '⏹ Tắt Camera';
+        if ('BarcodeDetector' in window) {
+          const det = new BarcodeDetector({ formats: ['qr_code'] });
+          const loop = async () => {
+            if (!scanStream) return;
+            const res = await det.detect($('qrVideo')).catch(() => []);
+            if (res.length) {
+              const raw = res[0].rawValue;
+              const code = raw.includes('code=') ? new URL(raw).searchParams.get('code') : raw;
+              scanStream.getTracks().forEach((t) => t.stop()); scanStream = null;
+              document.querySelector('[data-tab="sphere"]').click(); openCode(code); return;
+            }
+            requestAnimationFrame(loop);
+          };
+          requestAnimationFrame(loop);
+        } else $('qrStatus').textContent = 'Trình duyệt không hỗ trợ quét tự động, hãy nhập mã ở tab Quả cầu.';
+      } catch { $('qrStatus').textContent = 'Không mở được camera (cần HTTPS).'; }
+    });
+
+    // Cloud Save
+    const savedC = getCloud(); $('sbUrl').value = savedC.url; $('sbKey').value = savedC.key;
+    $('saveCloudBtn').addEventListener('click', () => {
+      localStorage.setItem('soulsphere_cloud', JSON.stringify({ url: $('sbUrl').value.trim(), key: $('sbKey').value.trim() }));
+      updateStatus(); toast('Đã lưu cấu hình Cloud 24/7!');
+    });
+
+    updateStatus();
+  </script>
+</body>
+</html>
